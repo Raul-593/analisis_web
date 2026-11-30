@@ -17,48 +17,15 @@ _STAGE_DETAILS = {
 
 
 def _stage_option(stage: str, label: str) -> rx.Component:
-    icon, description = _STAGE_DETAILS[stage]
+    icon, _ = _STAGE_DETAILS[stage]
     selected = StandingsState.selected_stage == stage
     return rx.el.button(
-        rx.flex(
-            rx.icon(icon, size=16, aria_hidden=True),
-            align="center",
-            justify="center",
-            width="30px",
-            height="30px",
-            flex_shrink="0",
-            border_radius="8px",
-            background_color=rx.color("gray", 3),
-        ),
-        rx.el.span(
-            rx.el.span(label, line_height="30px", font_weight=rx.cond(selected, "600", "400")),
-            rx.cond(
-                selected,
-                rx.el.span(description, line_height="1.5", color=rx.color("gray", 11)),
-            ),
-            display="flex",
-            flex_direction="column",
-            gap="6px",
-        ),
+        rx.icon(icon, size=18, aria_hidden=True),
+        rx.el.span(label),
         type="button",
         on_click=StandingsState.select_stage(stage),
         aria_pressed=selected,
-        display="flex",
-        align_items="flex-start",
-        gap="16px",
-        width="100%",
-        padding=rx.breakpoints(initial="12px", sm="20px"),
-        text_align="left",
-        font_family="inherit",
-        font_size="1rem",
-        cursor="pointer",
-        color=rx.cond(selected, rx.color("gray", 12), rx.color("gray", 11)),
-        background_color=rx.cond(selected, rx.color("gray", 2), "transparent"),
-        border="1px solid",
-        border_color=rx.cond(selected, rx.color("gray", 4), "transparent"),
-        border_radius="16px",
-        _hover={"background_color": rx.color("gray", 2)},
-        _focus_visible={"outline": f"2px solid {rx.color('gray', 10)}", "outline_offset": "2px"},
+        class_name="stage-option",
     )
 
 
@@ -66,11 +33,7 @@ def stage_selector() -> rx.Component:
     return rx.el.nav(
         *[_stage_option(stage, label) for stage, label in STAGES.items()],
         aria_label="Etapas de la Champions League",
-        display="grid",
-        grid_template_columns=rx.breakpoints(initial="repeat(2, minmax(0, 1fr))", sm="1fr"),
-        align_content="start",
-        align_items="start",
-        gap="12px",
+        class_name="stage-selector",
     )
 
 
@@ -87,31 +50,34 @@ def standings_page() -> rx.Component:
         matches_table(),
         rx.text("Aún no hay partidos publicados para esta etapa."),
     )
-    return rx.el.main(
-        stage_selector(),
+    descriptions = {stage: details[1] for stage, details in _STAGE_DETAILS.items()}
+    return rx.box(
+        rx.el.a("Saltar a los resultados", href="#resultados", class_name="skip-link"),
+        rx.el.header(
+            rx.el.p("Champions League", translate="no", class_name="competition"),
+            rx.heading("Pitch Metrics", as_="h1", size="8", translate="no"),
+            class_name="dashboard-header",
+        ),
         rx.box(
-            rx.heading(
-                rx.cond(is_league, "Tabla de posiciones", stage_name),
-                margin_bottom="1em",
-            ),
-            rx.cond(
-                StandingsState.is_loading,
-                rx.text("Cargando..."),
+            stage_selector(),
+            rx.el.main(
+                rx.heading(rx.cond(is_league, "Tabla de posiciones", stage_name), as_="h2", size="6"),
+                rx.text(rx.Var.create(descriptions)[StandingsState.selected_stage], class_name="stage-description"),
                 rx.cond(
-                    StandingsState.error_message != "",
-                    rx.text(StandingsState.error_message, color="red"),
-                    rx.cond(is_league, league_content, knockout_content),
+                    StandingsState.is_loading,
+                    rx.text("Cargando…", role="status"),
+                    rx.cond(
+                        StandingsState.error_message != "",
+                        rx.text(StandingsState.error_message, role="alert", color=rx.color("red", 11)),
+                        rx.cond(is_league, league_content, knockout_content),
+                    ),
                 ),
+                id="resultados",
+                tab_index=-1,
+                class_name="results",
             ),
-            min_width="0",
-            overflow_x="auto",
+            class_name="dashboard-layout",
         ),
         on_mount=StandingsState.select_stage(LEAGUE_STAGE),
-        display="grid",
-        grid_template_columns=rx.breakpoints(initial="minmax(0, 1fr)", sm="32% minmax(0, 1fr)"),
-        column_gap="48px",
-        row_gap="32px",
-        padding=["1em", "2em"],
-        max_width="1200px",
-        margin="0 auto",
+        class_name="dashboard",
     )

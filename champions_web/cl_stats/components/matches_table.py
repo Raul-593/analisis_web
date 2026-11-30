@@ -5,26 +5,30 @@ from cl_stats.states.standings_state import StandingsState
 
 
 def _match_row(match: MatchRow) -> rx.Component:
-    return rx.table.row(
-        rx.table.cell(match["date"], white_space="nowrap"),
-        rx.table.cell(match["home"]),
-        rx.table.cell(match["score"], white_space="nowrap", text_align="center"),
-        rx.table.cell(match["away"]),
-        rx.table.cell(match["status"]),
+    return rx.el.tr(
+        rx.el.td(match["date"], rx.el.span(" UTC", class_name="mobile-zone"), class_name="match-date", role="cell"),
+        rx.el.td(match["home"], class_name="match-home", role="cell"),
+        rx.el.td(match["score"], class_name="match-score", role="cell"),
+        rx.el.td(match["away"], class_name="match-away", role="cell"),
+        rx.el.td(match["status"], class_name="match-status", role="cell"),
+        role="row",
     )
 
 
 def matches_table() -> rx.Component:
-    return rx.table.root(
-        rx.table.header(
-            rx.table.row(
-                rx.table.column_header_cell("Fecha (UTC)"),
-                rx.table.column_header_cell("Local"),
-                rx.table.column_header_cell("Marcador"),
-                rx.table.column_header_cell("Visitante"),
-                rx.table.column_header_cell("Estado"),
-            )
+    return rx.el.table(
+        rx.el.thead(
+            rx.el.tr(
+                *(
+                    rx.el.th(label, scope="col", role="columnheader")
+                    for label in ("Fecha (UTC)", "Local", "Marcador", "Visitante", "Estado")
+                ),
+                role="row",
+            ),
+            role="rowgroup",
         ),
-        rx.table.body(rx.foreach(StandingsState.matches, _match_row)),
-        style={"& table": {"border_collapse": "separate", "border_spacing": "0 8px"}},
+        rx.el.tbody(rx.foreach(StandingsState.matches, _match_row), role="rowgroup"),
+        role="table",
+        aria_label="Partidos de la etapa",
+        class_name="data-table matches",
     )

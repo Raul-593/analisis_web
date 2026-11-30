@@ -5,6 +5,7 @@ from cl_stats.states.standings_state import StandingsState
 
 
 _STAT_COLUMNS = (
+    ("Puntos", "points"),
     ("PJ", "played"),
     ("PG", "won"),
     ("PE", "drawn"),
@@ -12,9 +13,7 @@ _STAT_COLUMNS = (
     ("GF", "goals_for"),
     ("GC", "goals_against"),
     ("DF", "goal_difference"),
-    ("Puntos", "points"),
 )
-_STAT_CELL_PROPS = {"text_align": "center", "width": "1%", "white_space": "nowrap"}
 
 
 def _position_border(index: rx.Var[int]) -> rx.Var[str]:
@@ -30,33 +29,41 @@ def _position_border(index: rx.Var[int]) -> rx.Var[str]:
 
 
 def _standings_row(standing: StandingRow, index: rx.Var[int]) -> rx.Component:
-    return rx.table.row(
-        rx.table.cell(index + 1, width="1%", white_space="nowrap"),
-        rx.table.cell(
+    return rx.el.tr(
+        rx.el.td(index + 1, border_left=_position_border(index)),
+        rx.el.th(
             rx.hstack(
                 rx.cond(
                     standing["team_crest"],
-                    rx.image(src=standing["team_crest"], width="20px", height="20px", alt=""),
+                    rx.el.img(src=standing["team_crest"], width=20, height=20, alt="", loading="lazy"),
                 ),
-                rx.text(standing["team_name"]),
-            )
+                rx.el.span(standing["team_name"]),
+                align="center",
+            ),
+            scope="row",
         ),
-        *(rx.table.cell(standing[field], **_STAT_CELL_PROPS) for _, field in _STAT_COLUMNS),
-        style={"border_left": _position_border(index)},
+        *(rx.el.td(standing[field]) for _, field in _STAT_COLUMNS),
     )
 
 
 def standings_table() -> rx.Component:
-    return rx.table.root(
-        rx.table.header(
-            rx.table.row(
-                rx.table.column_header_cell("Pos", width="1%", white_space="nowrap"),
-                rx.table.column_header_cell("Equipo"),
-                *(
-                    rx.table.column_header_cell(label, **_STAT_CELL_PROPS)
-                    for label, _ in _STAT_COLUMNS
+    return rx.box(
+        rx.text("Desplaza la tabla para ver todas las estadísticas.", class_name="scroll-hint"),
+        rx.box(
+            rx.el.table(
+                rx.el.thead(
+                    rx.el.tr(
+                        *(rx.el.th(label, scope="col") for label in ("Pos", "Equipo")),
+                        *(rx.el.th(label, scope="col") for label, _ in _STAT_COLUMNS),
+                    ),
                 ),
+                rx.el.tbody(rx.foreach(StandingsState.standings, _standings_row)),
+                aria_label="Clasificación de equipos",
+                class_name="data-table standings",
             ),
+            role="region",
+            aria_label="Tabla de posiciones desplazable",
+            tab_index=0,
+            class_name="table-scroll",
         ),
-        rx.table.body(rx.foreach(StandingsState.standings, _standings_row)),
     )
