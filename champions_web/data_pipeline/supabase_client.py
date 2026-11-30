@@ -1,16 +1,17 @@
-import os
-from dotenv import load_dotenv
-from supabase import create_client, Client
+from functools import cache
+
+from supabase import Client, create_client
+
 from cl_stats.models.match import Match
+from data_pipeline.config import require_env
 
-load_dotenv()
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+@cache
+def get_supabase_client() -> Client:
+    return create_client(require_env("SUPABASE_URL"), require_env("SUPABASE_KEY"))
 
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-def upsert_matches(matches: list[Match])-> None:
+def upsert_matches(matches: list[Match]) -> None:
     if not matches:
         return
     
@@ -19,7 +20,7 @@ def upsert_matches(matches: list[Match])-> None:
         for match in matches
     ]
     
-    response = supabase.table("matches").upsert(matches_data).execute()
+    response = get_supabase_client().table("matches").upsert(matches_data).execute()
     
     if getattr(response, "error", None):
         raise RuntimeError(

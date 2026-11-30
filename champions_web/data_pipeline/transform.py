@@ -1,14 +1,33 @@
 from cl_stats.models.match import Match
 
+
+class PendingTeamError(ValueError):
+    """Un partido programado aún no tiene ambos participantes confirmados."""
+
+
+def _get_team(data: dict, side: str) -> dict:
+    team = data.get(side)
+    if team is not None and not isinstance(team, dict):
+        raise ValueError(f"Formato de equipo no válido en {side}")
+    if team is None or team.get("id") is None or not team.get("name"):
+        message = f"Falta el identificador o el nombre de {side}"
+        if data["status"] in ("SCHEDULED", "TIMED"):
+            raise PendingTeamError(message)
+        raise ValueError(message)
+    return team
+
+
 def transform_to_match(data: dict) -> Match:
-    # Guarda el diccionario anidado de home y away team
-    home_team = data["homeTeam"]
-    away_team = data["awayTeam"]
-    
-    # Guarda el diccionario anidado del resultado del partido
-    score = data.get("score", {})
-    full_time = score.get("fullTime", {})
-    
+    home_team = _get_team(data, "homeTeam")
+    away_team = _get_team(data, "awayTeam")
+    score = data.get("score")
+    if score is not None and not isinstance(score, dict):
+        raise ValueError("Formato de marcador no válido en score")
+    full_time = score.get("fullTime") if score else None
+    if full_time is None:
+        full_time = {}
+    elif not isinstance(full_time, dict):
+        raise ValueError("Formato de marcador no válido en fullTime")
     start_date = data["season"]["startDate"]
     
     match_data = {
@@ -18,27 +37,19 @@ def transform_to_match(data: dict) -> Match:
         "matchday": data.get("matchday"),
         "stage": data.get("stage"),
         "group_name": data.get("group"),
-        # Extraemos solo el año [:4]
         "season": start_date[:4],
-        
-        # Obtenemos los datos del home team
         "home_team_id": home_team["id"],
         "home_team_name": home_team["name"],
         "home_team_short_name": home_team.get("shortName"),
         "home_team_tla": home_team.get("tla"),
         "home_team_crest": home_team.get("crest"),
-        
-        # Obtenemos los datos del away team
         "away_team_id": away_team["id"],
         "away_team_name": away_team["name"],
         "away_team_short_name": away_team.get("shortName"),
         "away_team_tla": away_team.get("tla"),
         "away_team_crest": away_team.get("crest"),
-        
-        # Goles del partido
         "home_score": full_time.get("home"),
         "away_score": full_time.get("away"),
-        
         "last_updated": data.get("lastUpdated")
     }
     return Match.model_validate(match_data)
