@@ -7,6 +7,7 @@ on:
 
 jobs:
   sync:
+    environment: env
     runs-on: ubuntu-latest
     steps:
       - name: Checkout codigo
@@ -26,5 +27,5 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBAL_DATA_API_KEY }}
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY || secrets.FOOTBAL_DATA_API_KEY }}
         run: python -m data_pipeline.sync_matches
