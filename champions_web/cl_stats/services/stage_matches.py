@@ -32,6 +32,7 @@ STATUS_LABELS = {
 def get_latest_season() -> str | None:
     response = (
         get_supabase_client().table("matches").select("season")
+        .eq("competition_code", "CL")
         .order("season", desc=True).limit(1).execute()
     )
     return response.data[0]["season"] if response.data else None
@@ -45,6 +46,7 @@ def get_current_standings(season: str | None = None) -> list[StandingRow]:
     response = (
         get_supabase_client().table("matches")
         .select("*")
+        .eq("competition_code", "CL")
         .eq("season", season)
         .eq("stage", LEAGUE_STAGE)
         .eq("status", "FINISHED")
@@ -73,6 +75,7 @@ def get_stage_matches(season: str, stage: str) -> list[MatchRow]:
     response = (
         get_supabase_client().table("matches")
         .select("utc_date,home_team_name,away_team_name,home_score,away_score,status")
+        .eq("competition_code", "CL")
         .eq("season", season).eq("stage", stage)
         .order("utc_date").order("id").execute()
     )

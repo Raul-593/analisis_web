@@ -17,7 +17,13 @@ def _get_team(data: dict, side: str) -> dict:
     return team
 
 
-def transform_to_match(data: dict) -> Match:
+def transform_to_match(data: dict, competition_code: str = "CL") -> Match:
+    competition = data.get("competition")
+    if competition is not None:
+        if not isinstance(competition, dict):
+            raise ValueError("Formato de competición no válido")
+        if competition.get("code", competition_code) != competition_code:
+            raise ValueError(f"El código de competición no coincide con {competition_code}")
     home_team = _get_team(data, "homeTeam")
     away_team = _get_team(data, "awayTeam")
     score = data.get("score")
@@ -32,6 +38,7 @@ def transform_to_match(data: dict) -> Match:
     
     match_data = {
         "id": data["id"],
+        "competition_code": competition_code,
         "utc_date": data["utcDate"],
         "status": data["status"],
         "matchday": data.get("matchday"),

@@ -43,4 +43,4 @@ Para ver la web, abre la URL que imprime Reflex en la terminal. La web lee la ta
 ## GitHub Actions
 
 - [Pruebas](.github/workflows/tests.yml): ejecuta la suite en cada `push` y `pull_request`, sin credenciales de Football-Data ni de Supabase.
-- [Sincronización](.github/workflows/sync_matches.yml): actualiza los datos según su calendario o desde **Actions → Sync Champions League Matches → Run workflow**. Usa los secretos configurados para la sincronización.
+- [Sincronización](.github/workflows/sync_matches.yml): actualiza Champions (`CL`) y Premier League (`PL`) según su calendario o desde **Actions → Sync Champions League and Premier League Matches → Run workflow**. Usa los secretos configurados para la sincronización. Antes de desplegar esta versión, aplica la [migración de competición](supabase/migrations/20261202_add_matches_competition_code.sql). La web sigue mostrando la última temporada de Champions.

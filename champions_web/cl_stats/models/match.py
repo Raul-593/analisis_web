@@ -5,6 +5,7 @@ from pydantic import BaseModel
 class Match(BaseModel):
     #* Match information
     id: int
+    competition_code: str = "CL"
     utc_date: datetime
     status: str
     matchday: Optional[int] = None
